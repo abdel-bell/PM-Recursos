@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fitInside
@@ -52,6 +53,7 @@ import androidx.core.app.NotificationCompat
 import com.abdel.imagenytexto.ui.theme.ImagenYTextoTheme
 import kotlin.random.Random
 import androidx.compose.foundation.text.input.TextFieldState.Saver.restore
+import androidx.compose.ui.graphics.graphicsLayer
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,17 +95,13 @@ fun Prueba() {
 
         {
 
-        Button(onClick = {colorFondo = colorAleatorio()},
-            modifier = Modifier.align(Alignment.BottomCenter), colors = ButtonDefaults.buttonColors(
-                Color.Red)) {
-            Text(text = "Cambiar Fondo", color = Color.White)
 
-        }
-        Image(
+        /*Image(
             painter = painterResource(id = R.drawable.imagen),
             contentDescription = "imagen de pizarra",
             modifier = Modifier.align(Alignment.Center).fillMaxSize()
-        )
+        )*/
+            imagenInteractiva()
         Text("Hola Señores",
             color = Color.Red, fontSize = 23.sp,
             fontStyle = FontStyle.Italic,
@@ -129,6 +127,12 @@ fun Prueba() {
 
 
         )
+            Button(onClick = {colorFondo = colorAleatorio()},
+                modifier = Modifier.align(Alignment.BottomCenter), colors = ButtonDefaults.buttonColors(
+                    Color.Red)) {
+                Text(text = "Cambiar Fondo", color = Color.White)
+
+            }
     }
 }
 fun colorAleatorio(): Color{
@@ -138,8 +142,47 @@ fun colorAleatorio(): Color{
 
     return Color(rojo,verde,azul)
 }
+
+@Composable
+fun imagenInteractiva(){
+    // creamos variable para la escala de la imagen
+
+    var escala by remember{ mutableStateOf(1f) }
+
+    //otra para la posicion
+    var posicion by remember{mutableStateOf(Offset.Zero) }
+    //para habilitar gestos táctiles usamos la funcion detectTransformGestures()
+
+    var rotacion by remember { mutableStateOf(0f) }
+    Box(modifier = Modifier.fillMaxSize()
+        .pointerInput(Unit){
+            detectTransformGestures { _, desplazamiento, zoom, rotacionAngulo ->
+                escala*=zoom    // actualizar el zoom
+                posicion+=desplazamiento // actualizar la posicion
+                rotacion +=rotacionAngulo
+            }
+            
+        }
+        , contentAlignment = Alignment.Center){
+        Image(
+            painter = painterResource(id = R.drawable.imagen),
+            contentDescription = "imagen de pizarra",
+            modifier = Modifier.graphicsLayer(
+                scaleX = escala.coerceIn(0.1f, 7f), // limite de escala
+                scaleY = escala.coerceIn(0.1f, 7f),
+
+                translationX = posicion.x,
+                translationY = posicion.y,
+                rotationZ = rotacion
+            )
+        )
+
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 fun PruebaPreview() {
     Prueba()
 }
+
